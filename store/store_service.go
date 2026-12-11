@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"github.com/go-redis/redis/v8"
@@ -14,6 +15,9 @@ var (
 )
 
 const CacheDuration = 6 * time.Hour
+
+// ErrNotFound is returned when a short URL has no mapping (unknown or expired).
+var ErrNotFound = errors.New("short url not found")
 
 
 type StorageService struct {
@@ -66,10 +70,13 @@ func SaveUrlMapping(shortUrl string, originalUrl string, userId string){
 
 }
 
-func RetrieveInitialUrl(shortUrl string) string{
+func RetrieveInitialUrl(shortUrl string) (string, error) {
 	result, err := storeService.redisClient.Get(ctx, shortUrl).Result()
-	if err != nil {
-		panic(fmt.Sprintf("Failed RetrieveInitialUrl url | Error: %v - shortUrl: %s\n", err, shortUrl))
+	if errors.Is(err, redis.Nil) {
+		return "", ErrNotFound
 	}
-	return result
+	if err != nil {
+		return "", fmt.Errorf("retrieve %q: %w", shortUrl, err)
+	}
+	return result, nil
 }
