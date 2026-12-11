@@ -22,7 +22,13 @@ func TestInsertionAndRetrieval(t *testing.T) {
 
 	SaveUrlMapping(shortUrl, initialLink, userUUID)
 	
-	retrievedUrl := RetrieveInitialUrl(shortUrl)
-	
+	retrievedUrl, err := RetrieveInitialUrl(shortUrl)
+
+	assert.NoError(t, err)
 	assert.Equal(t, initialLink, retrievedUrl)
+}
+
+func TestRetrieveUnknownReturnsNotFound(t *testing.T) {
+	_, err := RetrieveInitialUrl("does-not-exist")
+	assert.ErrorIs(t, err, ErrNotFound)
 }
